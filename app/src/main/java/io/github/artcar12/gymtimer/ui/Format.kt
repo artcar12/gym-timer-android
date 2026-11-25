@@ -1,5 +1,7 @@
 package io.github.artcar12.gymtimer.ui
 
+import java.util.Locale
+
 /** Ported from the gym-timer PWA's `src/ui/format.ts` and `parseCustom`. */
 object Format {
     /** Shortest and longest custom duration (doc-1: 5 s to 99:59). */
@@ -12,7 +14,7 @@ object Format {
     /** `mm:ss` for [ms], ceiling to whole seconds. Minutes are not capped at 59. */
     fun mmss(ms: Long): String {
         val s = displaySeconds(ms)
-        return "%02d:%02d".format(s / 60, s % 60)
+        return String.format(Locale.ROOT, "%02d:%02d", s / 60, s % 60)
     }
 
     /** Short chip label: `30s`, `90s`, `2m`, `1:45`. */
@@ -21,14 +23,14 @@ object Format {
         return when {
             s <= 90 -> "${s}s"
             s % 60 == 0L -> "${s / 60}m"
-            else -> "%d:%02d".format(s / 60, s % 60)
+            else -> String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60)
         }
     }
 
-    private val CUSTOM = Regex("""^\s*(?:(\d{1,3})[:.])?(\d{1,4})\s*$""")
+    private val CUSTOM = Regex("""^\s*(?:(\d{1,3})[:.,])?(\d{1,4})\s*$""")
 
     /**
-     * Parse `m:ss` (or `m.ss`, since numeric keypads may lack a colon) or plain seconds into ms; null if it
+     * Parse `m:ss` (or `m.ss` / `m,ss`, since numeric keypads may lack a colon) or plain seconds into ms; null if it
      * isn't a time within [CUSTOM_MIN_MS]..[CUSTOM_MAX_MS].
      */
     fun parseCustom(text: String): Long? {

@@ -3,7 +3,7 @@ id: doc-1
 title: gym-timer-android spec
 type: specification
 created_date: '2026-11-25T01:01:00Z'
-updated_date: '2026-11-25T01:17:00Z'
+updated_date: '2026-11-25T01:54:00Z'
 ---
 Status: approved by Arthur 2026-11-24 (rev 2). Revised after an architecture review by three reviewers (Claude subagent, Codex gpt-6.2-sol, agy Gemini 4 Argon High); Arthur's answers on phone, S1 gating, backup and signing are folded in.
 
@@ -44,7 +44,7 @@ Explicitly out:
 - Widgets, Wear OS, stopwatch mode.
 - Changes to the PWA beyond a pointer to this repo.
 
-v2 candidates (seams only): a choice of alarm sound (one resource behind `AlarmSound`); a home-screen widget (timer state is in DataStore, readable outside the activity); Play Store release.
+v2 candidates (seams only): a choice of alarm sound (one resource behind `AlarmSound`); a home-screen widget (timer state is in device-protected SharedPreferences, readable outside the activity); Play Store release.
 
 ## Stack and architecture
 
@@ -62,7 +62,7 @@ Pure Kotlin, no Android imports.
 
 ### `timerstate/`
 
-`TimerStore` is the single source of truth, shared by the UI, the receivers and the services. It persists the following in Preferences DataStore:
+`TimerStore` is the single source of truth, shared by the UI, the receivers and the services. It persists the following in device-protected SharedPreferences, written with a synchronous `commit()` (decision-10):
 
 - the `TimerState`;
 - a `runId` (a new UUID per accepted Start or restart);

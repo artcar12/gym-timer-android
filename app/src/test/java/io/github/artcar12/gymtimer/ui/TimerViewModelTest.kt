@@ -75,22 +75,44 @@ class TimerViewModelTest {
         assertEquals(1, starts.size)
     }
 
-    @Test fun `alarming until dismissed, and a later done alarms again`() {
+    @Test fun `ringing until dismissed, and a later done rings again`() {
         vm.start()
         t += 60_000
         vm.tick()
-        val done = vm.state.value
-        assertTrue(vm.isAlarming(done, vm.dismissed.value))
+        assertTrue(vm.ringing.value)
         vm.dismiss()
-        assertFalse(vm.isAlarming(vm.state.value, vm.dismissed.value))
+        assertFalse(vm.ringing.value)
+        assertTrue(vm.state.value is TimerState.Done)
         vm.selectPreset(30_000)
+        assertFalse(vm.ringing.value)
         t += 30_000
         vm.tick()
-        assertTrue(vm.isAlarming(vm.state.value, vm.dismissed.value))
+        assertTrue(vm.ringing.value)
     }
 
-    @Test fun `dismiss outside done does nothing`() {
-        vm.dismiss()
-        assertNull(vm.dismissed.value)
+    @Test fun `preset tap at 00 00 before the next tick still restarts`() {
+        vm.start()
+        t += 60_000 // expired, but nothing has ticked
+        vm.selectPreset(30_000)
+        assertEquals(TimerState.Running(t, 30_000, 30_000), vm.state.value)
+        assertEquals(2, starts.size)
+    }
+
+    @Test fun `add30s while running extends the end time`() {
+        vm.start()
+        t += 10_000
+        vm.add30s()
+        assertEquals(TimerState.Running(t - 10_000, 90_000, 90_000), vm.state.value)
+        assertEquals(1, starts.size)
+    }
+
+    @Test fun `restart from done with a custom duration reports the start time`() {
+        vm.start()
+        t += 60_000
+        vm.tick()
+        t += 5_000
+        vm.selectPreset(105_000)
+        assertEquals(listOf(60_000L to 1_000_000L, 105_000L to t), starts)
+        assertEquals(t, (vm.state.value as TimerState.Running).startedAt)
     }
 }

@@ -42,6 +42,6 @@ Gate (all must pass before a merge; JDK 17, Android SDK at `~/Library/Android/sd
 ```
 
 - Instrumented tests (`./gradlew connectedDebugAndroidTest`) run locally on the `Pixel_8_API_34` emulator, not in CI.
-- No backend: all data stays on the device (Room + DataStore).
+- No backend: all data stays on the device (Room, plus device-protected SharedPreferences for the timer).
 - Spikes: throwaway code under `spikes/<id>/`, results in `spikes/REPORT.md`.
 - Batched Arthur checks: GTA-1.

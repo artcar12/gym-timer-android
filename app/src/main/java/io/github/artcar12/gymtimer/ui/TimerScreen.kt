@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -58,11 +60,19 @@ import io.github.artcar12.gymtimer.timer.remainingMs
 fun TimerScreen(
     vm: TimerViewModel,
     modifier: Modifier = Modifier,
+    beforeStart: () -> Unit = {},
 ) {
     val state by vm.state.collectAsState()
     val selectedMs by vm.selectedMs.collectAsState()
     val customMs by vm.customMs.collectAsState()
-    val dismissed by vm.dismissed.collectAsState()
+    val ringing by vm.ringing.collectAsState()
+
+    // Keep the screen on while a rest runs, as the PWA's wake lock did.
+    val view = LocalView.current
+    DisposableEffect(state is TimerState.Running) {
+        view.keepScreenOn = state is TimerState.Running
+        onDispose { view.keepScreenOn = false }
+    }
 
     // Display only: re-render every frame while running. Elapsed time always comes from the clock.
     var now by remember { mutableLongStateOf(vm.engine.clock.now()) }
@@ -104,19 +114,23 @@ fun TimerScreen(
             selectedMs = selectedMs,
             customMs = customMs,
             enabled = vm.canSelectPreset(state),
-            onSelect = vm::selectPreset,
+            onSelect = {
+                beforeStart()
+                vm.selectPreset(it)
+            },
         )
         Spacer(Modifier.height(24.dp))
         Dial(
             display = Format.mmss(remaining),
             progress = progress,
             state = state,
-            alarming = vm.isAlarming(state, dismissed),
+            alarming = ringing,
             onDismiss = vm::dismiss,
-            modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
+            // Weighted so the controls below always get their height on short screens.
+            modifier = Modifier.weight(1f, fill = false).widthIn(max = 320.dp).fillMaxWidth(),
         )
-        Spacer(Modifier.weight(1f))
-        Controls(state = state, vm = vm)
+        Spacer(Modifier.height(16.dp))
+        Controls(state = state, vm = vm, beforeStart = beforeStart)
     }
 }
 
@@ -175,6 +189,7 @@ private fun CustomTimeDialog(
     onSet: (Long) -> Unit,
 ) {
     var text by remember { mutableStateOf("") }
+    var rejected by remember { mutableStateOf(false) }
     val parsed = Format.parseCustom(text)
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -186,10 +201,11 @@ private fun CustomTimeDialog(
                 label = { Text("Time (m:ss)") },
                 placeholder = { Text("1:45") },
                 singleLine = true,
-                isError = text.isNotBlank() && parsed == null,
+                // Only after a rejected submit: "1" or "1:" are valid steps while typing.
+                isError = rejected && parsed == null,
                 supportingText = { Text("5 s to 99:59") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { parsed?.let(onSet) }),
+                keyboardActions = KeyboardActions(onDone = { if (parsed == null) rejected = true else onSet(parsed) }),
             )
         },
         confirmButton = {
@@ -248,6 +264,8 @@ private fun Dial(
             Text(
                 display,
                 fontSize = 64.sp,
+                maxLines = 1,
+                softWrap = false,
                 fontWeight = FontWeight.Medium,
                 style = TextStyle(fontFeatureSettings = "tnum"),
                 color = if (alarming) colors.error.copy(alpha = flash) else colors.onSurface,
@@ -265,20 +283,36 @@ private fun Dial(
 private fun Controls(
     state: TimerState,
     vm: TimerViewModel,
+    beforeStart: () -> Unit,
 ) {
-    val big = Modifier.height(64.dp).widthIn(min = 120.dp)
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
     ) {
+        // Equal shares of the row: three buttons fit a 360dp-wide phone (the S23).
+        val big = Modifier.height(64.dp).weight(1f)
         if (state !is TimerState.Idle) {
             FilledTonalButton(onClick = vm::reset, modifier = big) { Text("Reset", fontSize = 18.sp) }
         }
         when (state) {
-            TimerState.Idle -> Button(onClick = vm::start, modifier = big) { Text("Start", fontSize = 18.sp) }
-            is TimerState.Running -> Button(onClick = vm::pause, modifier = big) { Text("Pause", fontSize = 18.sp) }
-            is TimerState.Paused -> Button(onClick = vm::resume, modifier = big) { Text("Resume", fontSize = 18.sp) }
-            is TimerState.Done -> Unit
+            TimerState.Idle -> {
+                Button(onClick = {
+                    beforeStart()
+                    vm.start()
+                }, modifier = big) { Text("Start", fontSize = 18.sp) }
+            }
+
+            is TimerState.Running -> {
+                Button(onClick = vm::pause, modifier = big) { Text("Pause", fontSize = 18.sp) }
+            }
+
+            is TimerState.Paused -> {
+                Button(onClick = vm::resume, modifier = big) { Text("Resume", fontSize = 18.sp) }
+            }
+
+            is TimerState.Done -> {
+                Unit
+            }
         }
         if (state is TimerState.Running || state is TimerState.Paused) {
             FilledTonalButton(onClick = vm::add30s, modifier = big) { Text("+30s", fontSize = 18.sp) }

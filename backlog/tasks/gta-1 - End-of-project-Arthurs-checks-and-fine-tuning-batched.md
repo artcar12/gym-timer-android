@@ -4,7 +4,7 @@ title: 'End of project: Arthur''s checks and fine tuning (batched)'
 status: To Do
 assignee: []
 created_date: '2026-11-25T01:02:00Z'
-updated_date: '2026-11-25T01:17:00Z'
+updated_date: '2026-11-25T01:55:00Z'
 labels: []
 dependencies: []
 ordinal: 1000
@@ -26,4 +26,8 @@ Running list of checks only Arthur can do (S23 phone tests, look and feel). Ever
 
 <!-- SECTION:NOTES:BEGIN -->
 S1 (GTA-2) checks on the S23. Install: build spikes/s1-alarm (./gradlew assembleDebug there), then adb install -r -g spikes/s1-alarm/build/outputs/apk/debug/s1-alarm-debug.apk. Open 'S1 alarm', note the first status line (model, SDK). For each: tap 'Ring in 30 s (systemExempted)', then (a) lock the phone; (b) ringer on silent and lock; (c) swipe the app away from Recents and lock; (d) start one, dismiss, start another, three times in a row. Record per case: rang on time (y/n, seconds late), screen woke with 'Rest over' (y/n), Back and the Dismiss button stop it (y/n). Also pull down the shade while ringing and tap Dismiss; separately swipe the notification away: does it stop?
+
+Phase 1 (GTA-5) checks on the S23, using the app itself (adb install -r app/build/outputs/apk/debug/app-debug.apk): the three control buttons fit in one row with +30s readable while running and paused; the dial and time text look right at default font size and at the largest font size; the custom dialog accepts 1:45, 1.45 and 1,45. Record y/n plus a screenshot of anything off, and any look-and-feel tweaks you want.
+
+Phase 2 (GTA-6) checks on the S23 with the real app (adb install -r app/build/outputs/apk/debug/app-debug.apk; allow notifications at the first Start). Use the 30s chip each time. (a) Start, lock: rings at 0, screen wakes with 'Rest over'; stop it with the volume key. (b) Ringer on silent, Start, lock: still rings. (c) Start, swipe the app from Recents, lock: rings. (d) Start, Pause, lock 1 min: silent. (e) Start, +30s, lock: rings at 1:00, not at 0:30. (f) While a rest runs, check the lock-screen countdown and its Pause/+30s/Reset buttons. (g) While ringing with the phone unlocked: heads-up with Dismiss; tap it. Then once more and swipe it away instead: both stop it. (h) Start a 2m rest and reboot the phone: it still rings at the end. (i) Start a 2m rest, then change the time in Settings (Date and time, automatic off, move the clock an hour): it still rings at the right moment; turn automatic time back on. (j) Settings > Battery > Background usage limits: is Gym Timer in Sleeping or Deep sleeping apps? Record y/n and seconds late for each.
 <!-- SECTION:NOTES:END -->

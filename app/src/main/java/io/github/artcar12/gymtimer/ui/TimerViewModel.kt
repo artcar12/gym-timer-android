@@ -30,35 +30,37 @@ class TimerViewModel(
     private val _customMs = MutableStateFlow<Long?>(initialPresetMs.takeUnless { it in PRESETS_MS })
     val customMs: StateFlow<Long?> = _customMs.asStateFlow()
 
-    /** The done state the user dismissed; a later done is a new instance and alarms again. */
-    private val _dismissed = MutableStateFlow<TimerState?>(null)
-    val dismissed: StateFlow<TimerState?> = _dismissed.asStateFlow()
-
     val state: StateFlow<TimerState> get() = engine.state
 
-    fun canSelectPreset(state: TimerState) = state is TimerState.Idle || state is TimerState.Done
+    /** The alarm is sounding: the dial flashes and a tap dismisses it. */
+    val ringing: StateFlow<Boolean> get() = engine.ringing
 
-    fun isAlarming(
-        state: TimerState,
-        dismissed: TimerState?,
-    ) = state is TimerState.Done && dismissed !== state
+    fun canSelectPreset(state: TimerState) = state is TimerState.Idle || state is TimerState.Done
 
     /**
      * Idle or done: select [ms] and start it. Running or paused: ignored, so the highlighted chip keeps
      * matching the dial.
      */
     fun selectPreset(ms: Long) {
+        // Settle first, so a tap at 00:00 before the next frame counts (as in the PWA).
+        engine.dispatch(TimerAction.Tick)
         if (!canSelectPreset(engine.state.value)) return
         if (ms !in PRESETS_MS) _customMs.value = ms
         _selectedMs.value = ms
         startWith(ms)
     }
 
-    fun start() = startWith(_selectedMs.value)
+    fun start() {
+        engine.dispatch(TimerAction.Tick)
+        startWith(_selectedMs.value)
+    }
 
     private fun startWith(ms: Long) {
         // Restart covers both idle and done, so a finished timer needs no separate reset.
-        if (engine.dispatch(TimerAction.Restart(ms))) onStarted(ms, engine.clock.now())
+        if (engine.dispatch(TimerAction.Restart(ms))) {
+            val started = engine.state.value as? TimerState.Running ?: return
+            onStarted(ms, started.startedAt)
+        }
     }
 
     fun pause() {
@@ -83,8 +85,5 @@ class TimerViewModel(
     }
 
     /** Silence the alarm and stop the flash; the timer stays done. */
-    fun dismiss() {
-        val s = engine.state.value
-        if (s is TimerState.Done) _dismissed.value = s
-    }
+    fun dismiss() = engine.dismiss()
 }

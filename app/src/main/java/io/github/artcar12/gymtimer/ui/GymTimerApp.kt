@@ -1,6 +1,7 @@
 package io.github.artcar12.gymtimer.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -11,8 +12,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -20,6 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import io.github.artcar12.gymtimer.R
+import io.github.artcar12.gymtimer.timerstate.TimerError
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** Dark Material 3 palette; surface matches the PWA's `--surface` (#111318). */
 private val GymColors =
@@ -41,9 +47,24 @@ private enum class Tab(
 
 /** App shell: three tabs held in state, so nothing on the Timer screen resets when switching. */
 @Composable
-fun GymTimerApp(timerVm: TimerViewModel) {
+fun GymTimerApp(
+    timerVm: TimerViewModel,
+    errors: Flow<TimerError> = emptyFlow(),
+) {
     MaterialTheme(colorScheme = GymColors) {
         var tab by rememberSaveable { mutableStateOf(Tab.Timer) }
+        val (perms, beforeStart) = rememberAlarmPermissions()
+        var error by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(errors) {
+            errors.collect {
+                error =
+                    when (it) {
+                        TimerError.ExactAlarmDenied -> {
+                            "Exact alarms are not allowed for this app, so the timer can't start. Allow them in system settings."
+                        }
+                    }
+            }
+        }
         Scaffold(
             bottomBar = {
                 NavigationBar {
@@ -58,11 +79,13 @@ fun GymTimerApp(timerVm: TimerViewModel) {
                 }
             },
         ) { padding ->
-            val inner = Modifier.padding(padding)
-            when (tab) {
-                Tab.Timer -> TimerScreen(timerVm, inner)
-                Tab.Today -> Placeholder("Today: coming with exercises and sets", inner)
-                Tab.History -> Placeholder("History: coming with export and import", inner)
+            Column(Modifier.padding(padding)) {
+                PermissionBanners(perms, error)
+                when (tab) {
+                    Tab.Timer -> TimerScreen(timerVm, beforeStart = beforeStart)
+                    Tab.Today -> Placeholder("Today: coming with exercises and sets")
+                    Tab.History -> Placeholder("History: coming with export and import")
+                }
             }
         }
     }

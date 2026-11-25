@@ -297,6 +297,19 @@ class TimerTest {
     @Test fun `restart - throws for a non-positive duration`() {
         assertThrows(IllegalArgumentException::class.java) { reduce(Idle, Restart(0), 0) }
     }
+
+    // "throws RangeError for a non-finite now" has no port: `now` is a Long, which is always finite.
+
+    @Test fun `never mutates the input state`() {
+        val running = Running(startedAt = 1_000, durationMs = 60_000, totalMs = 60_000)
+        val paused = Paused(remainingMs = 40_000, totalMs = 60_000)
+        reduce(running, Add30s, 2_000)
+        reduce(running, Pause, 2_000)
+        reduce(paused, Add30s, 2_000)
+        reduce(paused, Resume, 2_000)
+        assertEquals(Running(startedAt = 1_000, durationMs = 60_000, totalMs = 60_000), running)
+        assertEquals(Paused(remainingMs = 40_000, totalMs = 60_000), paused)
+    }
 }
 
 /** Port of the PWA's `src/timer/createTimer.test.ts`. */
@@ -342,5 +355,17 @@ class TimerWrapperTest {
         val timer = Timer({ 0L })
         val s = timer.state
         assertSame(s, timer.dispatch(Pause))
+    }
+
+    @Test fun `restart starts from done and is ignored while running`() {
+        var t = 0L
+        val timer = Timer({ t })
+        timer.restart(30_000)
+        assertEquals(Running(0, 30_000, 30_000), timer.state)
+        t += 10_000
+        assertEquals(Running(0, 30_000, 30_000), timer.restart(60_000))
+        t += 20_000
+        timer.tick()
+        assertEquals(Running(t, 60_000, 60_000), timer.restart(60_000))
     }
 }
