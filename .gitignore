@@ -1,0 +1,4 @@
+# Delegate output (agy, opencode, Codex)
+.agent-runs/
+# Desktop session worktrees
+.claude/worktrees/
