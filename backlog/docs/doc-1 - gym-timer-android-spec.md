@@ -49,7 +49,7 @@ v2 candidates (seams only): a choice of alarm sound (one resource behind `AlarmS
 ## Stack and architecture
 
 - Kotlin, Jetpack Compose with Material 3, single `app` module. Gradle Kotlin DSL with a version catalog (`gradle/libs.versions.toml`); AGP, Kotlin and the Compose BOM at the latest stable versions compatible with JDK 17, pinned there.
-- minSdk 29 (Android 10); compile and target SDK 36. Package `io.github.artcar12.gymtimer`.
+- minSdk 29 (Android 10); target SDK 36, compile SDK 37 (current androidx.core requires 37; default 2026-11-24 from S1, change if wrong). Package `io.github.artcar12.gymtimer`.
 - Version-dependent APIs go through small compat helpers with tests (vibrator lookup, vibration attributes, full-screen-intent check, exact-alarm check).
 
 ### `timer/`
