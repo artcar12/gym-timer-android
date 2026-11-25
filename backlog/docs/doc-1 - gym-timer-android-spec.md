@@ -3,7 +3,7 @@ id: doc-1
 title: gym-timer-android spec
 type: specification
 created_date: '2026-11-25T01:01:00Z'
-updated_date: '2026-11-25T01:01:00Z'
+updated_date: '2026-11-25T01:17:00Z'
 ---
 Status: approved by Arthur 2026-11-24 (rev 2). Revised after an architecture review by three reviewers (Claude subagent, Codex gpt-6.2-sol, agy Gemini 4 Argon High); Arthur's answers on phone, S1 gating, backup and signing are folded in.
 
