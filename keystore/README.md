@@ -1,0 +1,1 @@
+`debug.keystore` is a throwaway debug key (store and key password `android`, alias `androiddebugkey`), committed on purpose so local and CI builds sign identically and can update each other in place without an uninstall (doc-1, decision 2026-11-24). It is not a release key.

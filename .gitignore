@@ -2,3 +2,10 @@
 .agent-runs/
 # Desktop session worktrees
 .claude/worktrees/
+# Gradle / Android
+.gradle/
+build/
+local.properties
+.idea/
+.kotlin/
+*.iml

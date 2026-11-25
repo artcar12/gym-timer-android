@@ -1,9 +1,11 @@
 ---
 id: GTA-3
 title: Scaffold Android project, gate and CI
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-25T01:02:00Z'
+updated_date: '2026-11-25T01:17:00Z'
 labels: []
 dependencies: []
 ordinal: 3000
