@@ -1,0 +1,96 @@
+package io.github.artcar12.gymtimer.ui
+
+import io.github.artcar12.gymtimer.timer.Clock
+import io.github.artcar12.gymtimer.timer.InMemoryTimerEngine
+import io.github.artcar12.gymtimer.timer.TimerState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TimerViewModelTest {
+    private var t = 1_000_000L
+    private val starts = mutableListOf<Pair<Long, Long>>()
+    private val vm = TimerViewModel(InMemoryTimerEngine(Clock { t }), onStarted = { d, n -> starts += d to n })
+
+    @Test fun `start runs the selected duration and reports one start`() {
+        vm.start()
+        assertEquals(TimerState.Running(t, 60_000, 60_000), vm.state.value)
+        assertEquals(listOf(60_000L to t), starts)
+    }
+
+    @Test fun `start while running is ignored and reports nothing`() {
+        vm.start()
+        vm.start()
+        assertEquals(1, starts.size)
+    }
+
+    @Test fun `preset tap selects and starts from idle`() {
+        vm.selectPreset(90_000)
+        assertEquals(90_000L, vm.selectedMs.value)
+        assertEquals(TimerState.Running(t, 90_000, 90_000), vm.state.value)
+        assertNull(vm.customMs.value)
+    }
+
+    @Test fun `preset tap while running or paused is ignored`() {
+        vm.start()
+        vm.selectPreset(30_000)
+        assertEquals(60_000L, vm.selectedMs.value)
+        vm.pause()
+        vm.selectPreset(30_000)
+        assertEquals(60_000L, vm.selectedMs.value)
+        assertEquals(1, starts.size)
+    }
+
+    @Test fun `preset tap from done restarts without a separate reset`() {
+        vm.start()
+        t += 60_000
+        vm.tick()
+        assertTrue(vm.state.value is TimerState.Done)
+        vm.selectPreset(30_000)
+        assertEquals(TimerState.Running(t, 30_000, 30_000), vm.state.value)
+        assertEquals(2, starts.size)
+    }
+
+    @Test fun `custom duration is remembered across fixed presets`() {
+        vm.selectPreset(105_000)
+        assertEquals(105_000L, vm.customMs.value)
+        vm.reset()
+        vm.selectPreset(30_000)
+        assertEquals(105_000L, vm.customMs.value)
+    }
+
+    @Test fun `pause, resume, add30s and reset drive the engine and never report a start`() {
+        vm.start()
+        t += 10_000
+        vm.pause()
+        assertEquals(TimerState.Paused(50_000, 60_000), vm.state.value)
+        vm.add30s()
+        assertEquals(TimerState.Paused(80_000, 90_000), vm.state.value)
+        vm.resume()
+        assertEquals(TimerState.Running(t, 80_000, 90_000), vm.state.value)
+        vm.reset()
+        assertEquals(TimerState.Idle, vm.state.value)
+        assertEquals(1, starts.size)
+    }
+
+    @Test fun `alarming until dismissed, and a later done alarms again`() {
+        vm.start()
+        t += 60_000
+        vm.tick()
+        val done = vm.state.value
+        assertTrue(vm.isAlarming(done, vm.dismissed.value))
+        vm.dismiss()
+        assertFalse(vm.isAlarming(vm.state.value, vm.dismissed.value))
+        vm.selectPreset(30_000)
+        t += 30_000
+        vm.tick()
+        assertTrue(vm.isAlarming(vm.state.value, vm.dismissed.value))
+    }
+
+    @Test fun `dismiss outside done does nothing`() {
+        vm.dismiss()
+        assertNull(vm.dismissed.value)
+    }
+}

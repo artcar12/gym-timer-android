@@ -2,19 +2,78 @@ package io.github.artcar12.gymtimer.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import io.github.artcar12.gymtimer.R
+
+/** Dark Material 3 palette; surface matches the PWA's `--surface` (#111318). */
+private val GymColors =
+    darkColorScheme(
+        primary = Color(0xFF8AB4F8),
+        onPrimary = Color(0xFF0B1D36),
+        background = Color(0xFF111318),
+        surface = Color(0xFF111318),
+    )
+
+private enum class Tab(
+    val label: String,
+    val icon: Int,
+) {
+    Timer("Timer", R.drawable.ic_tab_timer),
+    Today("Today", R.drawable.ic_tab_today),
+    History("History", R.drawable.ic_tab_history),
+}
+
+/** App shell: three tabs held in state, so nothing on the Timer screen resets when switching. */
+@Composable
+fun GymTimerApp(timerVm: TimerViewModel) {
+    MaterialTheme(colorScheme = GymColors) {
+        var tab by rememberSaveable { mutableStateOf(Tab.Timer) }
+        Scaffold(
+            bottomBar = {
+                NavigationBar {
+                    for (t in Tab.entries) {
+                        NavigationBarItem(
+                            selected = tab == t,
+                            onClick = { tab = t },
+                            icon = { Icon(painterResource(t.icon), contentDescription = null) },
+                            label = { Text(t.label) },
+                        )
+                    }
+                }
+            },
+        ) { padding ->
+            val inner = Modifier.padding(padding)
+            when (tab) {
+                Tab.Timer -> TimerScreen(timerVm, inner)
+                Tab.Today -> Placeholder("Today: coming with exercises and sets", inner)
+                Tab.History -> Placeholder("History: coming with export and import", inner)
+            }
+        }
+    }
+}
 
 @Composable
-fun GymTimerApp() {
-    MaterialTheme(colorScheme = darkColorScheme()) {
-        Surface(Modifier.fillMaxSize()) {
-            Box(contentAlignment = Alignment.Center) { Text("Gym Timer") }
-        }
+private fun Placeholder(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
