@@ -35,8 +35,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Everything on the ring path is direct-boot aware, so a rest that ends before the first unlock
+             after a reboot still rings (the timer state is in device-protected storage). -->
         <activity
             android:name=".alarm.AlarmActivity"
+            android:directBootAware="true"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
@@ -46,14 +49,17 @@
 
         <service
             android:name=".alarm.AlarmService"
+            android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="systemExempted" />
 
         <receiver
             android:name=".alarm.AlarmReceiver"
+            android:directBootAware="true"
             android:exported="false" />
         <receiver
             android:name=".alarm.TimerActionReceiver"
+            android:directBootAware="true"
             android:exported="false" />
         <receiver
             android:name=".alarm.SystemEventsReceiver"
