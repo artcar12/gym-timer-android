@@ -3,7 +3,7 @@ id: doc-1
 title: gym-timer-android spec
 type: specification
 created_date: '2026-11-25T01:01:00Z'
-updated_date: '2026-11-25T01:54:00Z'
+updated_date: '2026-12-01T23:06:00Z'
 ---
 Status: approved by Arthur 2026-11-24 (rev 2). Revised after an architecture review by three reviewers (Claude subagent, Codex gpt-6.2-sol, agy Gemini 4 Argon High); Arthur's answers on phone, S1 gating, backup and signing are folded in.
 
@@ -119,7 +119,7 @@ All writes go through one `TimerController` on a single-threaded dispatcher, so 
 - `POST_NOTIFICATIONS` is requested on the first Start. The timer starts regardless of the answer.
 - If notifications are denied, a banner explains that the alarm still rings but with no lock-screen alarm screen and no notification Dismiss, so the app has to be opened to stop it, and links to the settings.
 - On Android 14+, if `canUseFullScreenIntent()` is false, a banner links to that settings page.
-- On Samsung, a one-time card explains how to add the app to "Never sleeping apps" (default, change if wrong; S1 decides whether it's needed).
+- On Samsung, a one-time card explains how to add the app to "Never sleeping apps" or set its battery use to Unrestricted, with an App info button and "Got it" to dismiss it for good. It is hidden while `isIgnoringBatteryOptimizations` is true (Unrestricted). S1 could not test One UI on the emulator, so the card stays; the S23 check in GTA-1 decides whether it is needed (default 2026-12-01, change if wrong).
 - Manifest permissions: `USE_EXACT_ALARM`, `SCHEDULE_EXACT_ALARM` (max 32), `POST_NOTIFICATIONS`, `USE_FULL_SCREEN_INTENT`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SYSTEM_EXEMPTED` (or `_MEDIA_PLAYBACK` per S1), `VIBRATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`.
 
 ## Signing and backup

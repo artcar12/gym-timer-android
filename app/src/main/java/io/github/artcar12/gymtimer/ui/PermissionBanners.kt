@@ -7,10 +7,12 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
@@ -35,16 +37,48 @@ private fun notificationsAllowed(context: Context) =
 private fun fullScreenAllowed(context: Context) =
     Build.VERSION.SDK_INT < 34 || context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 
+private fun unrestrictedBattery(context: Context) =
+    context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+
+private const val PREFS = "ui"
+private const val KEY_SLEEPING_APPS_SEEN = "sleeping_apps_card_dismissed"
+
+/**
+ * doc-1: on Samsung, a one-time card about "Never sleeping apps". Hidden once dismissed, and while the app's battery
+ * use is Unrestricted (One UI never puts an unrestricted app to sleep).
+ */
+fun shouldShowSleepingAppsCard(
+    manufacturer: String,
+    unrestricted: Boolean,
+    dismissed: Boolean,
+) = manufacturer.equals("samsung", ignoreCase = true) && !unrestricted && !dismissed
+
 /** What the alarm needs from the user, re-checked every time the app comes back to the foreground. */
 class AlarmPermissions(
     private val context: Context,
+    private val manufacturer: String = Build.MANUFACTURER,
 ) {
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     var notifications by mutableStateOf(notificationsAllowed(context))
     var fullScreen by mutableStateOf(fullScreenAllowed(context))
+    var sleepingAppsCard by mutableStateOf(sleepingAppsCard())
+
+    private fun sleepingAppsCard() =
+        shouldShowSleepingAppsCard(
+            manufacturer,
+            unrestrictedBattery(context),
+            prefs.getBoolean(KEY_SLEEPING_APPS_SEEN, false),
+        )
 
     fun refresh() {
         notifications = notificationsAllowed(context)
         fullScreen = fullScreenAllowed(context)
+        sleepingAppsCard = sleepingAppsCard()
+    }
+
+    fun dismissSleepingAppsCard() {
+        prefs.edit().putBoolean(KEY_SLEEPING_APPS_SEEN, true).apply()
+        sleepingAppsCard = false
     }
 }
 
@@ -80,7 +114,7 @@ fun PermissionBanners(
 ) {
     val context = LocalContext.current
     Column(modifier.fillMaxWidth()) {
-        if (error != null) Banner(error, null, null)
+        if (error != null) Banner(error, null, onAction = null)
         if (!perms.notifications) {
             Banner(
                 "Notifications are off. The alarm still sounds, but the screen won't wake and there's no countdown on the lock screen.",
@@ -101,6 +135,18 @@ fun PermissionBanners(
                 )
             }
         }
+        if (perms.sleepingAppsCard) {
+            Banner(
+                "Samsung can put Gym Timer to sleep and delay the alarm. In App info, open Battery and choose " +
+                    "Unrestricted (or add the app to Never sleeping apps in Battery settings).",
+                "App info",
+                secondAction = "Got it" to perms::dismissSleepingAppsCard,
+            ) {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
+                )
+            }
+        }
     }
 }
 
@@ -108,6 +154,7 @@ fun PermissionBanners(
 private fun Banner(
     text: String,
     action: String?,
+    secondAction: Pair<String, () -> Unit>? = null,
     onAction: (() -> Unit)?,
 ) {
     Card(
@@ -116,8 +163,13 @@ private fun Banner(
     ) {
         Column(Modifier.padding(12.dp)) {
             Text(text, color = MaterialTheme.colorScheme.onErrorContainer)
-            if (action != null && onAction != null) {
-                TextButton(onClick = onAction) { Text(action) }
+            Row {
+                if (action != null && onAction != null) {
+                    TextButton(onClick = onAction) { Text(action) }
+                }
+                if (secondAction != null) {
+                    TextButton(onClick = secondAction.second) { Text(secondAction.first) }
+                }
             }
         }
     }
