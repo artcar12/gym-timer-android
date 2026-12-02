@@ -1,8 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The PWA's public/icon.svg (512 viewport), scaled to 80% so the dial sits in the adaptive-icon safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#00000000" android:strokeColor="#FF8AB4F8" android:strokeWidth="6"
-        android:pathData="M54,30 a24,24 0 1,1 -0.01,0" />
-    <path android:fillColor="#00000000" android:strokeColor="#FF8AB4F8" android:strokeWidth="6"
-        android:strokeLineCap="round" android:pathData="M54,54 L54,38" />
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+        <path
+            android:pathData="M256,106 A150,150 0 1,1 256,406 A150,150 0 1,1 256,106"
+            android:strokeColor="#3E4759"
+            android:strokeWidth="32" />
+        <path
+            android:pathData="M256,106 A150,150 0 1,1 106,256"
+            android:strokeColor="#A8C7FA"
+            android:strokeLineCap="round"
+            android:strokeWidth="32" />
+        <path
+            android:fillColor="#A8C7FA"
+            android:pathData="M192,244h128a6,6 0 0,1 6,6v12a6,6 0 0,1 -6,6h-128a6,6 0 0,1 -6,-6v-12a6,6 0 0,1 6,-6z M186,206h8a10,10 0 0,1 10,10v80a10,10 0 0,1 -10,10h-8a10,10 0 0,1 -10,-10v-80a10,10 0 0,1 10,-10z M318,206h8a10,10 0 0,1 10,10v80a10,10 0 0,1 -10,10h-8a10,10 0 0,1 -10,-10v-80a10,10 0 0,1 10,-10z M164,226h4a8,8 0 0,1 8,8v44a8,8 0 0,1 -8,8h-4a8,8 0 0,1 -8,-8v-44a8,8 0 0,1 8,-8z M344,226h4a8,8 0 0,1 8,8v44a8,8 0 0,1 -8,8h-4a8,8 0 0,1 -8,-8v-44a8,8 0 0,1 8,-8z" />
+    </group>
 </vector>

@@ -61,6 +61,7 @@ fun TimerScreen(
     vm: TimerViewModel,
     modifier: Modifier = Modifier,
     beforeStart: () -> Unit = {},
+    exercises: @Composable () -> Unit = {},
 ) {
     val state by vm.state.collectAsState()
     val selectedMs by vm.selectedMs.collectAsState()
@@ -109,7 +110,9 @@ fun TimerScreen(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
+        exercises()
+        Spacer(Modifier.height(12.dp))
         PresetChips(
             selectedMs = selectedMs,
             customMs = customMs,

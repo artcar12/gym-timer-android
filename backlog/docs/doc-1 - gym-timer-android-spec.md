@@ -3,7 +3,7 @@ id: doc-1
 title: gym-timer-android spec
 type: specification
 created_date: '2026-11-25T01:01:00Z'
-updated_date: '2026-12-01T23:06:00Z'
+updated_date: '2026-12-02T01:28:00Z'
 ---
 Status: approved by Arthur 2026-11-24 (rev 2). Revised after an architecture review by three reviewers (Claude subagent, Codex gpt-6.2-sol, agy Gemini 4 Argon High); Arthur's answers on phone, S1 gating, backup and signing are folded in.
 
@@ -105,7 +105,9 @@ All writes go through one `TimerController` on a single-threaded dispatcher, so 
 - Today, History and per-exercise counts are queries over `set_record`, grouped by local day in the device time zone. Nothing is stored twice.
 - The schema is exported, with a migration test for each version bump.
 - `ExportCodec` (kotlinx.serialization): exercises sorted by name, then id, with ICU `Collator` (root locale) to approximate the PWA's `localeCompare`; sets sorted by start time, then id; 2-space indent and a trailing newline.
-- Recording a set and accepting a Start happen in one `TimerController` command: the timer transition and alarm schedule first, then the Room insert keyed by the `runId`, which makes it idempotent. If the process dies in between, the insert is retried on next launch from `TimerStore`.
+- Recording a set follows an accepted Start: the timer transition and alarm schedule first, then the Room insert keyed by the `runId`, which makes it idempotent. As built (2026-12-01), the set is written synchronously to a pending record in the `workout` prefs and inserted from there; if the process dies in between, the insert is retried from that record on the next launch. It isn't part of the `TimerController` command or `TimerStore`, so the alarm path doesn't depend on Room (default, change if wrong).
+- Import (as built, 2026-12-01): an exercise in the file whose name matches an existing one (ignoring case) under another id is merged: its sets go to the existing exercise and it counts as skipped. Names are trimmed (default, change if wrong).
+- Collation caveat: unit tests run on the JDK `Collator`, the phone on ICU. The ASCII fixture is unaffected; the accented-name test documents the JDK order, and the device order is the ICU one.
 
 ### `ui/`
 
