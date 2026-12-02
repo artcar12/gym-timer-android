@@ -4,7 +4,7 @@ title: 'End of project: Arthur''s checks and fine tuning (batched)'
 status: To Do
 assignee: []
 created_date: '2026-11-25T01:02:00Z'
-updated_date: '2026-12-02T00:42:00Z'
+updated_date: '2026-12-02T01:24:00Z'
 labels: []
 dependencies: []
 ordinal: 1000
@@ -34,4 +34,11 @@ Phase 2 (GTA-6) checks on the S23 with the real app (adb install -r app/build/ou
 (k) GTA-6 Samsung card: fresh install, open the app: a card says Samsung can put Gym Timer to sleep, with App info and Got it. Tap App info: lands on Gym Timer's App info page. Back, tap Got it: card gone, and stays gone after force-stopping and reopening. Reinstall with adb uninstall io.github.artcar12.gymtimer first, then set App info > Battery > Unrestricted before opening: no card. Record y/n each.
 
 (l) GTA-6 reboot before unlock on the S23: Start a 2m rest, reboot, and don't unlock. At 0 it rings with 'Rest over' over the lock screen. Unlock with your PIN while it rings: still ringing and still showing 'Rest over'. Then tap Dismiss: it stops. Record y/n for each, plus seconds late. (Fixed 2026-12-01: before then it didn't ring until you unlocked.)
+
+Phases 3 to 5 (GTA-7, GTA-8, GTA-9) checks on the S23. Install from the CI artifact over the existing install (Actions > latest CI run on main > gym-timer-debug-apk; unzip, open the APK on the phone), not adb uninstall, so nothing is lost. From now on (k)'s uninstall step wipes workout history: export first.
+(m) Exercises: tap + New, add Bench; it's selected and shows '0 sets today'. Add 'bench' again: no second chip, Bench is selected. Press Start: the count goes to 1. Tap +1 then -1: back to 1. Tap the selected chip: selection clears and Start no longer counts. Select Bench, force-stop the app (App info > Force stop), reopen: Bench is still selected with the same count.
+(n) Cutover: in the PWA, export (its export button) and copy the file to the phone. In this app, History > Import, pick it: the message gives inserted, skipped and rejected counts (rejected should be 0). Import it again: 'Imported 0'. Compare Today and three History days with the PWA: same per-exercise counts.
+(o) Today rollover: leave the app open on Today across midnight (or reopen after midnight): yesterday moves to History, Today is empty.
+(p) Export: History > Export, save to Downloads; open the file in a text viewer: exercises and sets are there.
+(q) Look and feel: the launcher icon (dial with dumbbell, dark background), the chips and the -1/+1 buttons are easy to hit with a thumb, the dark theme, and the History cards. Record y/n per item plus anything you want changed.
 <!-- SECTION:NOTES:END -->

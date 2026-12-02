@@ -7,6 +7,8 @@ import io.github.artcar12.gymtimer.alarm.CountdownNotifier
 import io.github.artcar12.gymtimer.alarm.Notifications
 import io.github.artcar12.gymtimer.alarm.PrefsSnapshotStore
 import io.github.artcar12.gymtimer.alarm.ServiceRinger
+import io.github.artcar12.gymtimer.data.WorkoutDatabase
+import io.github.artcar12.gymtimer.data.WorkoutRepository
 import io.github.artcar12.gymtimer.timerstate.TimerController
 
 /**
@@ -22,6 +24,11 @@ class GymTimerApplication : Application() {
             countdown = CountdownNotifier(this),
             ringer = ServiceRinger(this),
         )
+    }
+
+    /** Exercises and sets. Credential-protected storage: only the UI uses it, never the ring path. */
+    val workout: WorkoutRepository by lazy {
+        WorkoutRepository(WorkoutDatabase.open(this), getSharedPreferences("workout", MODE_PRIVATE))
     }
 
     override fun onCreate() {

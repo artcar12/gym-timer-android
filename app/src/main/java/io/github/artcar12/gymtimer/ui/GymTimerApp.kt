@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,7 @@ private enum class Tab(
 @Composable
 fun GymTimerApp(
     timerVm: TimerViewModel,
+    workoutVm: WorkoutViewModel? = null,
     errors: Flow<TimerError> = emptyFlow(),
 ) {
     MaterialTheme(colorScheme = GymColors) {
@@ -82,9 +84,22 @@ fun GymTimerApp(
             Column(Modifier.padding(padding)) {
                 PermissionBanners(perms, error)
                 when (tab) {
-                    Tab.Timer -> TimerScreen(timerVm, beforeStart = beforeStart)
-                    Tab.Today -> Placeholder("Today: coming with exercises and sets")
-                    Tab.History -> Placeholder("History: coming with export and import")
+                    Tab.Timer -> {
+                        TimerScreen(timerVm, beforeStart = beforeStart) {
+                            if (workoutVm != null) {
+                                val selectedMs by timerVm.selectedMs.collectAsState()
+                                ExerciseBar(workoutVm, selectedMs)
+                            }
+                        }
+                    }
+
+                    Tab.Today -> {
+                        if (workoutVm != null) TodayScreen(workoutVm) else Placeholder("Today")
+                    }
+
+                    Tab.History -> {
+                        if (workoutVm != null) HistoryScreen(workoutVm) else Placeholder("History")
+                    }
                 }
             }
         }
