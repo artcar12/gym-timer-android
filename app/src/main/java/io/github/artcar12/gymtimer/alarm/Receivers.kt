@@ -62,6 +62,7 @@ class SystemEventsReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         val c = context.controller()
+        Log.i("SystemEvents", "received ${intent.action}")
         when (intent.action) {
             Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_BOOT_COMPLETED -> c.onRestored(afterBoot = true)
             Intent.ACTION_MY_PACKAGE_REPLACED -> c.onRestored(afterBoot = false)

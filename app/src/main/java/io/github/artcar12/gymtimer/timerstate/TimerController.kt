@@ -90,8 +90,19 @@ class TimerController(
     private val _errors = MutableSharedFlow<TimerError>(extraBufferCapacity = 4)
     val errors: SharedFlow<TimerError> = _errors.asSharedFlow()
 
+    /**
+     * True once this process has started a ring that is still going. A stored Ringing phase without it means
+     * the ringing process died; with it (a ring that began before the first unlock, then BOOT_COMPLETED
+     * arrives in the same process) the ring is live and must stay dismissable.
+     */
+    private var ringingHere = false
+
+    /** A boot was already handled in this process (LOCKED_BOOT_COMPLETED, then BOOT_COMPLETED after unlock). */
+    private var bootHandled = false
+
     /** Set synchronously with the snapshot so callers on any thread see the new state at once. */
     private fun commit(next: TimerSnapshot) {
+        if (next.ringPhase != RingPhase.Ringing) ringingHere = false
         store.save(next)
         _snapshot.value = next
         _state.value = next.state
@@ -158,6 +169,7 @@ class TimerController(
                 countdown.hide()
                 if (old.ringPhase == RingPhase.None) {
                     commit(next.copy(ringPhase = RingPhase.Ringing))
+                    ringingHere = true
                     ringer.ring(next.runId, next.generation)
                 } else {
                     commit(next)
@@ -196,6 +208,7 @@ class TimerController(
             }
         alarms.cancel()
         commit(s.copy(state = done, ringPhase = RingPhase.Ringing))
+        ringingHere = true
         countdown.hide()
         return true
     }
@@ -230,8 +243,16 @@ class TimerController(
      */
     @Synchronized
     fun onRestored(afterBoot: Boolean) {
+        // BOOT_COMPLETED after LOCKED_BOOT_COMPLETED in the same process: the first one already rescheduled, and
+        // the phone has been on since, so a rest ending now must ring rather than be settled as missed.
+        if (afterBoot) {
+            if (bootHandled) return
+            bootHandled = true
+        }
         val s = _snapshot.value
         if (s.ringPhase == RingPhase.Ringing) {
+            // Ringing in this process: a ring that started before the first unlock, now BOOT_COMPLETED.
+            if (ringingHere) return
             // The process died while ringing; the service is gone with it.
             commit(s.copy(ringPhase = RingPhase.Acknowledged))
             return
@@ -255,6 +276,7 @@ class TimerController(
             ringer.notifyMissed()
         } else {
             commit(s.copy(state = done, ringPhase = RingPhase.Ringing))
+            ringingHere = true
             ringer.ring(s.runId, s.generation)
         }
     }

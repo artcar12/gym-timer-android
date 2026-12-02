@@ -5,12 +5,16 @@
 Throwaway app: `spikes/s1-alarm/` (plain Activities, no Compose). Scripted with `spikes/s1-alarm/run.sh <serial> <scenario> 20`:
 install with permissions, schedule a 20 s `setAlarmClock`, press Home, optionally `am kill`, `KEYCODE_SLEEP`, `dumpsys deviceidle force-idle`, wait, then read the S1 log tags, `dumpsys power`, `dumpsys activity`, `dumpsys audio`, and press Back.
 Emulators: `Pixel_8_API_34` (API 34) and `Medium_Phone_API_37.0` (API 37, build CE2A.260420.051.A2), both with a PIN lock (`locksettings set-pin`). Target SDK 36, compile SDK 37, min SDK 29.
-API 29 not run: no API 29 system image is installed (download pending Arthur's OK).
+API 29 run 2026-12-01 on `Pixel_API_29` (`system-images;android-29;google_apis;arm64-v8a` rev 13, PIN 1111), same script.
 
 Times are ms after the scheduled trigger (wall clock).
 
 | API | Scenario | Delivered | FGS started | Audio (USAGE_ALARM) | Full-screen activity over PIN lock | Screen | Back dismisses |
 |---|---|---|---|---|---|---|---|
+| 29 | systemExempted | +9 | +30 | +60 | +158, locked=true | awake | yes |
+| 29 | cold process (`am kill`) | +12 | +31 | +58 | +159 | awake | yes |
+| 29 | notifications denied | n/a: POST_NOTIFICATIONS does not exist below API 33 | | | | | |
+| 29 | mediaPlayback | +11 | +28 | +54 | +157 | awake | yes |
 | 34 | systemExempted | +8 | +29 | +76 | +288, locked=true | awake | yes |
 | 34 | cold process (`am kill`) | +2 | +13 | +57 | +250 | awake | yes |
 | 34 | notifications denied | +4 | +13 | +57 | not shown | **asleep** | n/a |

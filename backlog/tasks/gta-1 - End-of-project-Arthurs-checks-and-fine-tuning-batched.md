@@ -4,7 +4,7 @@ title: 'End of project: Arthur''s checks and fine tuning (batched)'
 status: To Do
 assignee: []
 created_date: '2026-11-25T01:02:00Z'
-updated_date: '2026-12-01T23:07:00Z'
+updated_date: '2026-12-02T00:42:00Z'
 labels: []
 dependencies: []
 ordinal: 1000
@@ -32,4 +32,6 @@ Phase 1 (GTA-5) checks on the S23, using the app itself (adb install -r app/buil
 Phase 2 (GTA-6) checks on the S23 with the real app (adb install -r app/build/outputs/apk/debug/app-debug.apk; allow notifications at the first Start). Use the 30s chip each time. (a) Start, lock: rings at 0, screen wakes with 'Rest over'; stop it with the volume key. (b) Ringer on silent, Start, lock: still rings. (c) Start, swipe the app from Recents, lock: rings. (d) Start, Pause, lock 1 min: silent. (e) Start, +30s, lock: rings at 1:00, not at 0:30. (f) While a rest runs, check the lock-screen countdown and its Pause/+30s/Reset buttons. (g) While ringing with the phone unlocked: heads-up with Dismiss; tap it. Then once more and swipe it away instead: both stop it. (h) Start a 2m rest and reboot the phone: it still rings at the end. (i) Start a 2m rest, then change the time in Settings (Date and time, automatic off, move the clock an hour): it still rings at the right moment; turn automatic time back on. (j) Settings > Battery > Background usage limits: is Gym Timer in Sleeping or Deep sleeping apps? Record y/n and seconds late for each.
 
 (k) GTA-6 Samsung card: fresh install, open the app: a card says Samsung can put Gym Timer to sleep, with App info and Got it. Tap App info: lands on Gym Timer's App info page. Back, tap Got it: card gone, and stays gone after force-stopping and reopening. Reinstall with adb uninstall io.github.artcar12.gymtimer first, then set App info > Battery > Unrestricted before opening: no card. Record y/n each.
+
+(l) GTA-6 reboot before unlock on the S23: Start a 2m rest, reboot, and don't unlock. At 0 it rings with 'Rest over' over the lock screen. Unlock with your PIN while it rings: still ringing and still showing 'Rest over'. Then tap Dismiss: it stops. Record y/n for each, plus seconds late. (Fixed 2026-12-01: before then it didn't ring until you unlocked.)
 <!-- SECTION:NOTES:END -->

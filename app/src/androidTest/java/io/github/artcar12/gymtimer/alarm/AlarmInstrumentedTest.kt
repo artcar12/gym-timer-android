@@ -18,6 +18,7 @@ import androidx.test.uiautomator.Until
 import io.github.artcar12.gymtimer.GymTimerApplication
 import io.github.artcar12.gymtimer.MainActivity
 import io.github.artcar12.gymtimer.timer.TimerAction
+import io.github.artcar12.gymtimer.timer.TimerState
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -30,8 +31,10 @@ import java.util.regex.Pattern
 /**
  * GTA-6 AC3 and AC8: a real exact alarm fires, [AlarmService] rings on the alarm stream, and every Dismiss
  * path stops it. Runs in the app's process, so [GymTimerApplication.controller] is the same instance the
- * receivers and the service use. No activity of the app is in front unless a test opens one, so the ring
- * can only come from the AlarmManager delivery, not the in-app tick.
+ * receivers and the service use. Except in [timerScreenDial], no activity of the app is in front while the
+ * timer runs, so the ring comes from the AlarmManager delivery, not the in-app tick. Process death and
+ * background-start limits are covered by scripts/alarm-matrix.sh, not here (instrumentation keeps the
+ * process alive with shell privileges).
  */
 @RunWith(AndroidJUnit4::class)
 class AlarmInstrumentedTest {
@@ -69,7 +72,7 @@ class AlarmInstrumentedTest {
 
     private fun openApp() {
         shell("am start -W -n $pkg/${MainActivity::class.java.name}")
-        assertTrue("app opened", device.wait(Until.hasObject(By.pkg(pkg).depth(0)), 5_000))
+        assertTrue("app opened", device.wait(Until.hasObject(By.pkg(pkg).depth(0)), 15_000))
     }
 
     @After
@@ -83,16 +86,19 @@ class AlarmInstrumentedTest {
      * a secure lock screen; pass a different one with `-e pin`, or none if the device has no PIN.
      */
     private fun unlocked() {
-        device.wakeUp()
-        shell("wm dismiss-keyguard")
-        SystemClock.sleep(700)
         val km = ctx.getSystemService(KeyguardManager::class.java)
-        if (km.isKeyguardLocked) {
-            val pin = InstrumentationRegistry.getArguments().getString("pin", "1111")
-            shell("input text $pin")
+        val pin = InstrumentationRegistry.getArguments().getString("pin", "1111")
+        // The PIN bouncer can take over a second to appear (API 37), so retry the whole sequence.
+        repeat(3) {
+            device.wakeUp()
+            shell("wm dismiss-keyguard")
+            if (waitFor(1_500) { !km.isKeyguardLocked }) return
+            // Key events, not "input text": the API 29 PIN bouncer ignores injected text.
+            pin.forEach { shell("input keyevent KEYCODE_$it") }
             shell("input keyevent ${KeyEvent.KEYCODE_ENTER}")
-            assertTrue("unlocked", waitFor(5_000) { !km.isKeyguardLocked })
+            if (waitFor(3_000) { !km.isKeyguardLocked }) return
         }
+        assertTrue("unlocked", !km.isKeyguardLocked)
     }
 
     private fun alarmPlaying() =
@@ -175,6 +181,20 @@ class AlarmInstrumentedTest {
         assertNotNull("dial offers dismiss", dial)
         dial.click()
         awaitStopped()
+    }
+
+    /** A delivery for an older generation (the run was rescheduled, e.g. by +30s) starts the service but rings nothing. */
+    @Test
+    fun staleDeliveryIgnored() {
+        assertTrue(controller.dispatch(TimerAction.Start(60_000)))
+        assertTrue(controller.dispatch(TimerAction.Add30s))
+        val s = controller.snapshot.value
+        ctx.startForegroundService(AlarmService.expire(ctx, s.runId, s.generation - 1))
+        SystemClock.sleep(3_000)
+        assertTrue("not ringing", !controller.ringing.value)
+        assertTrue("no alarm audio", !alarmPlaying())
+        assertTrue("service stopped itself", waitFor(5_000) { !serviceRunning() })
+        assertTrue("still running", controller.state.value is TimerState.Running)
     }
 
     /** The alarm notification in the open shade (heads-up while the phone is in use). */

@@ -252,6 +252,30 @@ class TimerControllerTest {
         assertEquals(RingPhase.Acknowledged, store.value.ringPhase)
     }
 
+    @Test fun `BOOT_COMPLETED during a ring that started before the first unlock keeps it dismissable`() {
+        c.dispatch(TimerAction.Restart(30_000))
+        clock.advance(30_000)
+        assertTrue(c.onExpiry("run1", 1))
+        c.onRestored(afterBoot = true)
+        assertEquals(RingPhase.Ringing, store.value.ringPhase)
+        assertTrue(c.ringing.value)
+        c.dismiss()
+        assertEquals(RingPhase.Acknowledged, store.value.ringPhase)
+        assertEquals(1, ringer.stops)
+    }
+
+    @Test fun `BOOT_COMPLETED after LOCKED_BOOT_COMPLETED in the same process does not settle a due rest`() {
+        c.dispatch(TimerAction.Restart(60_000))
+        clock.boot++
+        val again = controller()
+        again.onRestored(afterBoot = true)
+        clock.advance(60_000) // the end passes with the phone on; the delivery is still on its way
+        again.onRestored(afterBoot = true)
+        assertTrue(store.value.state is TimerState.Running)
+        assertEquals(0, ringer.missed)
+        assertTrue(again.onExpiry("run1", store.value.generation))
+    }
+
     @Test fun `repost only while running or paused`() {
         c.repostCountdown()
         assertNull(countdown.shown)
